@@ -1,0 +1,116 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+.prose-apex h1,
+.prose-apex h2,
+.prose-apex h3 {
+  font-weight: 600;
+  color: #0f172a;
+  margin-top: 1rem;
+  margin-bottom: 0.45rem;
+}
+.prose-apex h3 {
+  font-size: 0.98rem;
+  color: #4338ca;
+}
+.prose-apex p {
+  margin-bottom: 0.65rem;
+  line-height: 1.65;
+  color: #334155;
+}
+.prose-apex ul,
+.prose-apex ol {
+  margin-left: 1.25rem;
+  margin-bottom: 0.7rem;
+  color: #334155;
+}
+.prose-apex ol {
+  list-style-type: decimal;
+}
+.prose-apex ul {
+  list-style-type: disc;
+}
+.prose-apex li {
+  margin-bottom: 0.3rem;
+}
+.prose-apex table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 0.86rem;
+  background: #ffffff;
+}
+.prose-apex th,
+.prose-apex td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  color: #1e293b;
+}
+.prose-apex th {
+  background: #eef2ff;
+  color: #3730a3;
+  font-weight: 600;
+}
+.prose-apex code {
+  background: #f1f5f9;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  color: #4338ca;
+  font-size: 0.85em;
+}
+.prose-apex strong {
+  color: #0f172a;
+}
+
+/* Polished KaTeX math typography */
+.prose-apex .katex {
+  font-size: 1.05em;
+  color: #1e1b4b;
+}
+.prose-apex .katex-display {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.prose-apex .katex-display > .katex {
+  font-size: 1.12em;
+}
+
+/* Inverted variant for indigo student bubbles */
+.prose-apex-inverted p {
+  margin-bottom: 0.35rem;
+  line-height: 1.6;
+  color: #ffffff;
+}
+.prose-apex-inverted p:last-child,
+.prose-apex p:last-child {
+  margin-bottom: 0;
+}
+.prose-apex-inverted .katex {
+  font-size: 1.04em;
+  color: #ffffff;
+}
+.prose-apex-inverted .katex-display {
+  margin: 0.5rem 0;
+  padding: 0.45rem 0.75rem;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 0.6rem;
+  overflow-x: auto;
+}
+.prose-apex-inverted code {
+  background: rgba(255, 255, 255, 0.16);
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  color: #ffffff;
+}
+
+/* Inline variant for exam options & starter pills */
+.prose-inline p {
+  display: inline;
+  margin: 0;
+}

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Secrets & Local Runtime Data
+.env
+backend/data/sessions/
+backend/data/sessions.json
+backend/data/benchmarks/
+*.log
