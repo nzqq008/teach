@@ -1,0 +1,33 @@
+from app.curriculum.models import (
+    CalculusKC,
+    CalculusMisconception,
+    CalculusOntology,
+    ChatMessage,
+    CognitiveTwinState,
+    DynamicMisconception,
+    ExamQuestion,
+    KCEdge,
+    KCEvidenceRecord,
+    MaterialSection,
+    MicroExercise,
+    MisconceptionEvidence,
+    TeachingMaterial,
+    TwinDeltaItem,
+)
+
+__all__ = [
+    "CalculusKC",
+    "CalculusMisconception",
+    "CalculusOntology",
+    "ChatMessage",
+    "CognitiveTwinState",
+    "DynamicMisconception",
+    "ExamQuestion",
+    "KCEdge",
+    "KCEvidenceRecord",
+    "MaterialSection",
+    "MicroExercise",
+    "MisconceptionEvidence",
+    "TeachingMaterial",
+    "TwinDeltaItem",
+]

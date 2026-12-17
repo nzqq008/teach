@@ -1,47 +1,113 @@
-# ApexTutor — Next-Generation Cognitive-Graph Personalized Teaching Agent
+# ApexTutor
 
-ApexTutor is a full-stack agentic tutoring system engineered to surpass **DeepTutor** (`HKUDS/DeepTutor`, arXiv:2604.26962) across all **10 official TutorBench dimensions**:
+**ApexTutor** is a full-stack, diagnosis- and verification-driven AI calculus tutoring system.
 
-- **Solve (5 metrics)**: `SF` (Source Faithfulness), `PER` (Personalization), `APP` (Applicability), `VID` (Vividness), `LD` (Logical Depth)
-- **Practice (5 metrics)**: `FIT` (Fitness), `GND` (Groundedness), `DIV` (Diversity), `ANS` (Answer Quality), `CC` (Cross Concept)
+Instead of acting as an answer-first copilot that accepts verbal "I got it" or hinted steps as mastery, ApexTutor pairs an autonomous conversational **Teaching Agent** with an explicit, **evidence-driven student cognitive model** and an authoritative **Calculus Prerequisite DAG** (12 chapters, 70+ knowledge components, 50+ classic misconceptions).
 
-## Why ApexTutor Outperforms DeepTutor
+## Core Features
 
-| Capability | DeepTutor (arXiv:2604.26962) | ApexTutor | Target Metrics |
-|---|---|---|---|
-| Knowledge Grounding | Plain chunk RAG | **2-Hop CPEG** (Concept-Prerequisite Evidence Graph) + deterministic `[doc#S#]` Citation Auditor | `SF`, `GND`, `LD`, `CC` |
-| Learner Modeling | 3-level flat Trace Forest | **Cognitive Twin Engine**: BKT + FSRS decay + IRT-2PL ZPD frontier + causal prerequisite bottleneck detector + importance-weighted episodic consolidation | `PER`, `FIT` |
-| Calculation Reliability | LLM-only reasoning | **AST-Guarded Python/SymPy Verification Sandbox** | `SF`, `LD`, `ANS` |
-| Pedagogical Synthesis | Standard step-by-step prose | 5-part structured synthesis (Targeted Diagnosis, Tailored Analogy + Contrast Table, Causal Derivation, Decision Checklist, Socratic Micro-Checkpoint) + **Closed-Loop Rubric Critic Revision** | `VID`, `APP`, `LD`, `PER` |
-| Adaptive Practice | Single-concept MCQ | **Anti-Repetition Diversity Controller** (Bloom × 6 Formats × Unused Concept Pairs) + **1/2-Hop Cross-Concept Bridge Planner** + **Blind-Solver Verification** + misconception-mapped distractor diagnostics | `FIT`, `GND`, `DIV`, `ANS`, `CC` |
+- **Assistance-Aware Evidence Modeling & Anti-Illusion Verification**
+  - Strictly distinguishes **unassisted independent performance**, **hinted/scaffolded steps**, and **verbal self-reports** ("I understand").
+  - Teacher explanations, hinted answers, and verbal self-reports never inflate mastery—topics remain **Pending Independent Verification** across turns and topic switches.
+  - A knowledge component is marked **Independently Mastered** only after **2 consecutive unassisted correct performances** (single-concept check followed by a DAG-adjacent transfer check) with no unresolved active misconceptions.
+- **Misconception Diagnosis & Adaptive Teaching**
+  - Tracks 50+ classic calculus misconceptions alongside open-world dynamic error patterns discovered during dialogue.
+  - Diagnoses whether an error stems from a conceptual misconception (remediated with targeted counterexamples), a weak prerequisite (backtracked via the DAG), or a slip.
+  - Detects repeated stalled explanations (`explain_count >= 2`) and prompts the tutor to switch representations (e.g., interactive function plots, numerical counterexamples, step-by-step decomposition).
+- **Student-Led Dialogue with Silent DAG Guidance**
+  - Stays focused on the learner's current question without forcing rigid lesson menus.
+  - Once a topic is independently mastered, uses the calculus prerequisite DAG as a silent reference to naturally suggest the next ZPD-ready topic in conversation.
+  - Automatically persists and carries over the learner's cognitive record across sessions.
+- **In-Dialogue Micro-Exercises & SymPy Verification**
+  - Seamlessly attaches targeted micro-exercises in the conversation stream and feeds objective answers back into both the cognitive record and teaching context.
+  - Uses an AST-guarded Python/SymPy sandbox for objective mathematical verification.
+- **Clean, Distraction-Free Learning Interface**
+  - Full-height split workspace: LaTeX + function-plot conversational tutor on the left, transparent read-only learning diagnosis & mastery record on the right.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    S[Student Utterance] --> A[Assistance-Aware Evidence Extractor]
+    A --> B[Structured Evidence Ledger & Misconception Tracker]
+    B --> C[Cognitive Diagnosis & Prerequisite DAG Context]
+    C --> T[Autonomous Calculus Teaching Agent]
+    T --> D[Post-Teaching Verification Gate & Session Persistence]
+    D -. cross-session continuity .-> B
+```
+
+## Tech Stack
+
+- **Backend**: Python 3.12, FastAPI, Pydantic, SymPy, OpenAI-compatible Async LLM Client (supports OpenAI, DeepSeek, Gemini, Anthropic, OpenRouter, DashScope, Ollama/vLLM, and offline `mock` mode)
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, KaTeX, Recharts
 
 ## Quick Start
 
-1. Copy `.env.example` to `.env` and fill in your LLM API key (supports OpenAI, OpenRouter, Gemini, Anthropic, DeepSeek, DashScope, Ollama/vLLM, or `mock` mode).
-2. Run `./start.ps1` (or start backend & frontend separately):
-   - Backend: `cd backend && .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000`
-   - Frontend: `cd frontend && npm run dev`
-3. Open `http://127.0.0.1:5173`.
+### 1. Configure Environment
 
-## Running with HKUDS/DeepTutor Official GitHub `eval` Branch
+Copy `.env.example` to `.env` and fill in your LLM provider settings (or leave empty to try offline demo mode):
 
-ApexTutor exposes a drop-in adapter in `backend/app/eval/official_deeptutor_adapter.py` and HTTP endpoints:
-- `POST /api/official-eval/solve`
-- `POST /api/official-eval/practice`
+```bash
+cp .env.example .env
+```
 
-Or import directly inside `HKUDS/DeepTutor` (`eval` branch):
-```python
-from app.config import config_manager
-from app.llm.client import UnifiedLLMClient
-from app.eval.official_deeptutor_adapter import ApexTutorOfficialAdapter
+### 2. One-Click Launch (Windows)
 
-adapter = ApexTutorOfficialAdapter(UnifiedLLMClient(config_manager.config.llm))
-result = await adapter.answer_turn(
-    session_id="tb_case_001",
-    reference_text=source_doc_text,
-    question=student_question,
-    domain="Sciences",
-    persona=student_persona_dict,
-    history=dialogue_history,
-)
+Double-click `start.bat` or run in terminal:
+
+```powershell
+.\start.bat
+```
+
+This starts both the backend (`http://127.0.0.1:8000`) and frontend (`http://127.0.0.1:5173`) and opens the app in your browser. Press `Q` or `Ctrl+C` in the terminal to stop both services.
+
+### 3. Manual Launch
+
+**Backend**
+```bash
+cd backend
+python -m venv .venv
+# Windows: .\.venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -e .
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**Frontend**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`.
+
+## Project Structure
+
+```text
+├── backend/
+│   ├── app/
+│   │   ├── api/            # FastAPI routes & SSE streaming endpoints
+│   │   ├── agents/         # Autonomous CalculusTeacherAgent & MicroExerciseAgent
+│   │   ├── memory/         # Evidence-gated cognitive model & cross-session persistence
+│   │   ├── tools/          # AST-guarded SymPy math verification sandbox
+│   │   ├── curriculum/     # Calculus knowledge graph (DAG), misconceptions & teaching materials
+│   │   └── llm/            # Unified multi-provider async LLM client & offline mock
+│   └── tests/              # Automated backend test suite (pytest)
+├── frontend/
+│   └── src/
+│       ├── components/     # Classroom chat, cognitive record sidebar, markdown/LaTeX/plot renderer, settings
+│       ├── api.ts          # Backend API & SSE stream client
+│       └── types.ts        # Shared TypeScript interfaces
+├── start.bat               # Windows one-click launcher
+└── start.ps1               # PowerShell startup script
+```
+
+## Running Tests
+
+```bash
+# Backend tests
+backend/.venv/Scripts/pytest backend/tests/test_calculus_twin.py -v
+
+# Frontend typecheck & production build
+cd frontend && npm run build
 ```

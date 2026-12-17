@@ -13,5 +13,10 @@ frontend/dist/
 .env
 backend/data/sessions/
 backend/data/sessions.json
+backend/data/apextutor.db
+backend/data/apextutor.db-wal
+backend/data/apextutor.db-shm
+backend/data/experiments.json
+backend/data/custom_students.json
 backend/data/benchmarks/
 *.log

@@ -50,6 +50,7 @@ class EndpointConfig(BaseModel):
     api_key: str = ""
     base_url: str = ""
     model: str = "mock-deterministic-v1"
+    fast_model: str = ""
     temperature: float = 0.3
     max_tokens: int = 8192
 
@@ -60,6 +61,15 @@ class EndpointConfig(BaseModel):
     @property
     def resolved_model(self) -> str:
         return self.model or PROVIDER_DEFAULT_MODELS.get(self.provider, "")
+
+    @property
+    def resolved_fast_model(self) -> str:
+        return (self.fast_model or "").strip() or self.resolved_model
+
+    def as_fast_endpoint(self) -> "EndpointConfig":
+        if not self.fast_model or self.fast_model.strip() == self.resolved_model:
+            return self
+        return self.model_copy(update={"model": self.fast_model.strip(), "temperature": 0.1})
 
     @property
     def is_live(self) -> bool:
@@ -130,6 +140,7 @@ def load_app_config() -> AppConfig:
         api_key=api_key,
         base_url=base_url,
         model=model or PROVIDER_DEFAULT_MODELS[raw_provider],
+        fast_model=(env.get("LLM_FAST_MODEL") or "").strip(),
         temperature=float(env.get("LLM_TEMPERATURE") or 0.3),
         max_tokens=int(env.get("LLM_MAX_TOKENS") or 2400),
     )
@@ -200,6 +211,7 @@ class RuntimeConfigManager:
                 "provider": ep.provider,
                 "base_url": ep.resolved_base_url,
                 "model": ep.resolved_model,
+                "fast_model": ep.fast_model,
                 "api_key_masked": _mask_secret(ep.api_key),
                 "has_api_key": bool(ep.api_key),
                 "temperature": ep.temperature,
@@ -225,6 +237,7 @@ class RuntimeConfigManager:
         api_key: str | None = None,
         base_url: str | None = None,
         model: str | None = None,
+        fast_model: str | None = None,
         temperature: float | None = None,
         max_tokens: int | None = None,
         simulator: dict | None = None,
@@ -240,11 +253,13 @@ class RuntimeConfigManager:
             if provider and provider != cur.provider and not model
             else cur.model
         )
+        next_fast = cur.fast_model if fast_model is None else fast_model.strip()
         self._config.llm = EndpointConfig(
             provider=next_provider,
             api_key=next_key,
             base_url=next_url,
             model=next_model,
+            fast_model=next_fast,
             temperature=cur.temperature if temperature is None else temperature,
             max_tokens=cur.max_tokens if max_tokens is None else max_tokens,
         )

@@ -6,8 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router
 
 app = FastAPI(
-    title="微积分认知孪生教学与盲测评测系统 API",
-    description="Single-Variable Calculus Cognitive Digital Twin Teaching & Blind Evaluation Platform",
+    title="ApexTutor API",
+    description="Diagnosis- and Verification-Driven Calculus Tutoring Agent",
     version="2.0.0",
 )
 

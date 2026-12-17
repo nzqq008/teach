@@ -4,16 +4,6 @@ import json
 import re
 
 
-def _parse_profile_from_prompt(text: str) -> tuple[dict[str, float], dict[str, float]]:
-    mastery: dict[str, float] = {}
-    for kc_id, val in re.findall(r"\(([a-z_]+)\):\s*([0-9.]+)", text):
-        mastery[kc_id] = float(val)
-    miscs: dict[str, float] = {}
-    for mid, val in re.findall(r"\((M\d+_[a-z_]+)\):\s*强度=([0-9.]+)", text):
-        miscs[mid] = float(val)
-    return mastery, miscs
-
-
 # Each offline example pairs an explanation with a smaller step for follow-up questions.
 _OFFLINE_LESSONS = (
     (("洛必达", "洛必塔", "lhopital"),
@@ -56,6 +46,14 @@ def _offline_teacher_reply(messages: list[dict[str, str]]) -> str:
     question = re.split(r"那如果|那我再请教|换个问题|再问一下|另外想问", current)[-1]
     lessons = [lesson for lesson in _OFFLINE_LESSONS if any(k in question for k in lesson[0])]
     last_reply = next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"), "")
+    self_report = any(
+        word in question for word in ("我懂了", "懂了", "明白了", "原来如此", "学会了", "知道了")
+    ) and not any(w in question for w in ("没懂", "不懂", "不明白", "没听懂"))
+    if self_report and len(student_turns) > 1:
+        return (
+            "听起来思路顺了不少！不过咱们趁热脱离提示，用下面这道小变式独立验一下，确认彻底拿下：\n"
+            '[[ISSUE_PROBE: {"mode": "verify", "question_type": "symbolic"}]]'
+        )
     needs_hint = any(word in question for word in ("没听懂", "没听明白", "没懂", "不明白", "不理解", "换个说法"))
     needs_hint |= question.strip("？?。 ") in {"为什么", "为什么呢", "然后呢", "能举个例子吗"}
     if needs_hint:
@@ -80,26 +78,26 @@ def handle_calculus_mock(messages: list[dict[str, str]], purpose: str) -> str | 
     if purpose == "twin_update":
         kcs, miscs = [], []
         if "tan" in joined or "无穷小" in joined:
-            kcs.append({"kc_id": "infinitesimal_equiv", "evidence_type": "error", "evidence_strength": "strong", "teaching_effectiveness": "strong", "reason": "暴露加减项等价无穷小误区，经提公因式纠偏后开始建立正确判别"})
+            kcs.append({"kc_id": "infinitesimal_equiv", "help_level": "none", "outcome": "incorrect", "reason": "独立作答中暴露加减项等价无穷小误区"})
             miscs.append({"misconception_id": "M03_equiv_infinitesimal_in_sum", "signal": "triggered", "evidence": "曾在 tan x - sin x 中直接替换为 x"})
         if "链式" in joined or "变上限" in joined or "sin(x^2)" in joined:
-            kcs.append({"kc_id": "chain_product_rule", "evidence_type": "struggling", "evidence_strength": "medium", "teaching_effectiveness": "strong", "reason": "识别到复合求导漏内层问题并在讲解后跟进"})
-            kcs.append({"kc_id": "ftc_definite_integral", "evidence_type": "struggling", "evidence_strength": "medium", "teaching_effectiveness": "mild", "reason": "联动强化变上限积分链式求导"})
+            kcs.append({"kc_id": "chain_product_rule", "help_level": "none", "outcome": "incorrect", "reason": "复合求导漏乘内层导数"})
+            kcs.append({"kc_id": "ftc_definite_integral", "help_level": "hinted", "outcome": "partial", "reason": "变上限积分求导在提示下仅部分完成"})
             miscs.append({"misconception_id": "M07_chain_rule_drop_inner", "signal": "suspected", "evidence": "复合求导容易漏乘内层导数"})
             miscs.append({"misconception_id": "M24_ftc_var_limit_drop_chain", "signal": "suspected", "evidence": "变上限积分求导易漏乘上限导数"})
         if "洛必达" in joined:
-            kcs.append({"kc_id": "lhopital_rule", "evidence_type": "partial", "evidence_strength": "medium", "teaching_effectiveness": "strong", "reason": "讨论了洛必达法则未定式前提"})
+            kcs.append({"kc_id": "lhopital_rule", "help_level": "hinted", "outcome": "correct", "reason": "在提示下辨认了洛必达法则未定式前提（待无提示验真）"})
             miscs.append({"misconception_id": "M13_lhopital_non_indeterminate", "signal": "suspected", "evidence": "需巩固代入判型习惯"})
         if "极值" in joined or "拐点" in joined or "端点" in joined:
-            kcs.append({"kc_id": "monotonicity_extrema", "evidence_type": "error", "evidence_strength": "strong", "teaching_effectiveness": "strong", "reason": "辨析驻点非极值充分条件与闭区间端点"})
-            kcs.append({"kc_id": "concavity_taylor", "evidence_type": "struggling", "evidence_strength": "medium", "teaching_effectiveness": "mild", "reason": "辨析二阶导为零与拐点关系"})
+            kcs.append({"kc_id": "monotonicity_extrema", "help_level": "none", "outcome": "incorrect", "reason": "混淆驻点与极值点充分条件"})
+            kcs.append({"kc_id": "concavity_taylor", "help_level": "hinted", "outcome": "partial", "reason": "辨析二阶导为零与拐点关系"})
             miscs.append({"misconception_id": "M15_stationary_is_extremum", "signal": "triggered", "evidence": "曾认为 f'(x0)=0 必是极值点"})
         if "积分" in joined or "换元" in joined or "分部" in joined:
-            kcs.append({"kc_id": "substitution_method", "evidence_type": "partial", "evidence_strength": "medium", "teaching_effectiveness": "strong", "reason": "强化换元 du 系数与定积分换限"})
-            kcs.append({"kc_id": "integration_by_parts", "evidence_type": "struggling", "evidence_strength": "medium", "teaching_effectiveness": "mild", "reason": "梳理分部积分符号与选 u 规则"})
+            kcs.append({"kc_id": "substitution_method", "help_level": "hinted", "outcome": "correct", "reason": "提示下完成换元 du 系数与换限（待独立验证）"})
+            kcs.append({"kc_id": "integration_by_parts", "help_level": "none", "outcome": "incorrect", "reason": "分部积分符号与选 u 失误"})
         if not kcs:
-            kcs.append({"kc_id": "limit_concept", "evidence_type": "partial", "evidence_strength": "medium", "teaching_effectiveness": "strong", "reason": "辨析去心邻域极限与函数值"})
-            kcs.append({"kc_id": "continuity_ivp", "evidence_type": "struggling", "evidence_strength": "weak", "teaching_effectiveness": "mild", "reason": "用 |x| 反例区分连续与可导"})
+            kcs.append({"kc_id": "limit_concept", "help_level": "self_report", "outcome": "none", "reason": "仅口头回应理解极限概念（待独立验证）"})
+            kcs.append({"kc_id": "continuity_ivp", "help_level": "hinted", "outcome": "partial", "reason": "在反例提示下区分连续与可导"})
             miscs.append({"misconception_id": "M01_limit_equals_value", "signal": "suspected", "evidence": "易将极限值混同于该点函数值"})
         return json.dumps(
             {
@@ -107,7 +105,7 @@ def handle_calculus_mock(messages: list[dict[str, str]], purpose: str) -> str | 
                 "misconception_updates": miscs[:3],
                 "inferred_style": "偏好结合具体反例与分步提示理解微积分前提条件",
                 "effective_cue": "用具体反例戳破前提遗漏",
-                "summary": "已基于本轮离散认知证据更新 Beta-BKT 后验掌握度与不确定度，并沿微积分先修图谱完成非对称联动推断。",
+                "summary": "已按无提示独立作答、提示下作答与口头表述区分更新学习记录。",
             },
             ensure_ascii=False,
         )
@@ -131,88 +129,6 @@ def handle_calculus_mock(messages: list[dict[str, str]], purpose: str) -> str | 
             {"taught_kcs": taught[:3], "addressed_misconceptions": addressed[:3]},
             ensure_ascii=False,
         )
-
-    if purpose == "calculus_student_turn":
-        if "TURN_INDEX: 2" in joined:
-            return "原来加减项抵消时会丢掉高阶主部！那如果遇到 lim(x->1)(x^2+1)/(x+1) 我以前习惯直接上下求导用洛必达，这样是不是也错了？还有变上限积分求导我老忘乘后面那项。"
-        if "TURN_INDEX: 3" in joined:
-            return "懂了，洛必达前必须先代入看是不是 0/0 型！那我再请教一下，闭区间求最值是不是把驻点和端点都算出来比大小？还有定积分换元和分部积分总是容易算错系数和符号。"
-        return "老师讲得清楚多了！我现在明白要先检查前提条件，再配合反例验证，我试着用这个方法重新检查一下刚才那道题。"
-
-    if purpose == "student_evolution":
-        kc_deltas: dict[str, float] = {}
-        misc_red: dict[str, float] = {}
-        if "无穷小" in joined or "tan" in joined:
-            kc_deltas["infinitesimal_equiv"] = 0.16
-            kc_deltas["limit_computation"] = 0.08
-            misc_red["M03_equiv_infinitesimal_in_sum"] = 0.30
-        if "洛必达" in joined:
-            kc_deltas["lhopital_rule"] = 0.15
-            misc_red["M13_lhopital_non_indeterminate"] = 0.28
-        if "链式" in joined or "变上限" in joined or "sin(x^2)" in joined:
-            kc_deltas["chain_product_rule"] = 0.15
-            kc_deltas["ftc_definite_integral"] = 0.14
-            misc_red["M07_chain_rule_drop_inner"] = 0.28
-            misc_red["M24_ftc_var_limit_drop_chain"] = 0.26
-        if "极值" in joined or "拐点" in joined or "端点" in joined:
-            kc_deltas["monotonicity_extrema"] = 0.16
-            kc_deltas["concavity_taylor"] = 0.14
-            misc_red["M15_stationary_is_extremum"] = 0.30
-            misc_red["M16_extrema_miss_endpoints"] = 0.25
-            misc_red["M17_inflection_second_zero"] = 0.28
-        if "换元" in joined or "分部" in joined or "积分" in joined:
-            kc_deltas["substitution_method"] = 0.14
-            kc_deltas["integration_by_parts"] = 0.14
-            misc_red["M19_integral_split_product"] = 0.25
-            misc_red["M21_sub_forget_du_factor"] = 0.25
-            misc_red["M23_ibp_sign_or_u_choice"] = 0.25
-        if not kc_deltas:
-            kc_deltas["limit_concept"] = 0.14
-            kc_deltas["continuity_ivp"] = 0.13
-            misc_red["M01_limit_equals_value"] = 0.28
-            misc_red["M04_continuity_implies_diff"] = 0.26
-        return json.dumps(
-            {"kc_deltas": kc_deltas, "misconception_reductions": misc_red, "delta_note": "听懂了老师的核心原理与反例辨析，相关掌握度上升、误解减弱。"},
-            ensure_ascii=False,
-        )
-
-    if purpose in {"true_student_exam", "surrogate_exam"}:
-        from app.calculus.ontology import get_calculus_ontology
-
-        mastery, miscs = _parse_profile_from_prompt(joined)
-        ont = get_calculus_ontology()
-        answers = []
-        for q in ont.exam_questions:
-            w_sum = sum(q.q_matrix.values()) or 1.0
-            readiness = sum((w / w_sum) * mastery.get(kc, 0.5) for kc, w in q.q_matrix.items())
-            triggered_mid = next((m for m in q.misconception_ids if miscs.get(m, 0.0) >= 0.50), None)
-            if triggered_mid is None and readiness >= 0.52 + 0.12 * q.difficulty:
-                ans = q.correct_answer
-                reason = "根据掌握的微积分法则正确推导得出。"
-            else:
-                if q.question_type == "choice":
-                    trap_opt = next((opt for opt, mid in q.trap_option_map.items() if mid == triggered_mid), None)
-                    ans = trap_opt or next(k for k in q.options if k != q.correct_answer)
-                else:
-                    ans = {"Q03": "3", "Q04": "cos(x**2)", "Q09": "2", "Q12": "sin(x**2)"}.get(q.id, "0")
-                reason = f"受误解或薄弱点影响作答失误（{triggered_mid or '概念不稳'}）。"
-            answers.append({"question_id": q.id, "answer": ans, "reasoning": reason})
-        return json.dumps({"answers": answers}, ensure_ascii=False)
-
-    if purpose == "direct_score_predict":
-        from app.calculus.ontology import get_calculus_ontology
-
-        ont = get_calculus_ontology()
-        turns_seen = len(re.findall(r"\[第\d+轮 学生\]", joined))
-        base = min(0.72, 0.56 + 0.015 * turns_seen)
-        preds = []
-        for q in ont.exam_questions:
-            # Surface keyword heuristic without structured DAG/Beta-BKT
-            mod_hit = q.module[:2] in joined or q.title[:2] in joined
-            p = base - 0.12 * q.difficulty + (0.04 if mod_hit else 0.0)
-            p = round(max(0.25, min(0.88, p)), 3)
-            preds.append({"question_id": q.id, "prob": p})
-        return json.dumps({"predictions": preds}, ensure_ascii=False)
 
     if purpose == "course_compile":
         m = re.search(r"片段 #(\d+)", joined)

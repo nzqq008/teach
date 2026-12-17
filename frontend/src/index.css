@@ -1,28 +1,69 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
+@layer base {
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-color: #fafafa;
+    color: #18181b;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.55);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.22s ease-out both;
+}
+
 .prose-apex h1,
 .prose-apex h2,
 .prose-apex h3 {
   font-weight: 600;
-  color: #0f172a;
+  color: #18181b;
+  letter-spacing: -0.01em;
   margin-top: 1rem;
   margin-bottom: 0.45rem;
 }
 .prose-apex h3 {
-  font-size: 0.98rem;
-  color: #4338ca;
+  font-size: 0.95rem;
+  color: #27272a;
 }
 .prose-apex p {
-  margin-bottom: 0.65rem;
-  line-height: 1.65;
-  color: #334155;
+  margin-bottom: 0.7rem;
+  line-height: 1.75;
+  color: #27272a;
 }
 .prose-apex ul,
 .prose-apex ol {
   margin-left: 1.25rem;
-  margin-bottom: 0.7rem;
-  color: #334155;
+  margin-bottom: 0.75rem;
+  color: #27272a;
 }
 .prose-apex ol {
   list-style-type: decimal;
@@ -31,60 +72,71 @@
   list-style-type: disc;
 }
 .prose-apex li {
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.35rem;
+  line-height: 1.7;
+}
+.prose-apex blockquote {
+  border-left: 2px solid #d4d4d8;
+  padding-left: 0.85rem;
+  margin: 0.7rem 0;
+  color: #52525b;
 }
 .prose-apex table {
   width: 100%;
   border-collapse: collapse;
   margin: 0.85rem 0;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   background: #ffffff;
+  border-radius: 0.5rem;
+  overflow: hidden;
 }
 .prose-apex th,
 .prose-apex td {
-  border: 1px solid #cbd5e1;
-  padding: 0.5rem 0.65rem;
+  border: 1px solid #e4e4e7;
+  padding: 0.5rem 0.7rem;
   text-align: left;
-  color: #1e293b;
+  color: #27272a;
 }
 .prose-apex th {
-  background: #eef2ff;
-  color: #3730a3;
+  background: #f4f4f5;
+  color: #18181b;
   font-weight: 600;
 }
 .prose-apex code {
-  background: #f1f5f9;
-  padding: 0.1rem 0.35rem;
-  border-radius: 0.25rem;
-  color: #4338ca;
-  font-size: 0.85em;
+  background: #f4f4f5;
+  padding: 0.12rem 0.38rem;
+  border-radius: 0.35rem;
+  color: #18181b;
+  font-size: 0.86em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 .prose-apex strong {
-  color: #0f172a;
+  color: #09090b;
+  font-weight: 600;
 }
 
 /* Polished KaTeX math typography */
 .prose-apex .katex {
-  font-size: 1.05em;
-  color: #1e1b4b;
+  font-size: 1.04em;
+  color: #18181b;
 }
 .prose-apex .katex-display {
-  margin: 0.75rem 0;
-  padding: 0.6rem 0.9rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  margin: 0.85rem 0;
+  padding: 0.75rem 1rem;
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
   border-radius: 0.75rem;
   overflow-x: auto;
   overflow-y: hidden;
 }
 .prose-apex .katex-display > .katex {
-  font-size: 1.12em;
+  font-size: 1.1em;
 }
 
-/* Inverted variant for indigo student bubbles */
+/* Inverted variant for dark surfaces */
 .prose-apex-inverted p {
   margin-bottom: 0.35rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: #ffffff;
 }
 .prose-apex-inverted p:last-child,
@@ -109,7 +161,7 @@
   color: #ffffff;
 }
 
-/* Inline variant for exam options & starter pills */
+/* Inline variant for options & starter pills */
 .prose-inline p {
   display: inline;
   margin: 0;

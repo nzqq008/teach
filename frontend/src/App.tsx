@@ -1,43 +1,36 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ClipboardCheck, FlaskConical, GraduationCap, Network } from 'lucide-react';
+import { BookOpen, GraduationCap, Settings2 } from 'lucide-react';
 import { api } from './api';
-import { BlindExamLab } from './components/BlindExamLab';
 import { CalculusClassroom } from './components/CalculusClassroom';
-import { MaterialCompare } from './components/MaterialCompare';
 import { OntologyAndConfig } from './components/OntologyAndConfig';
 import type {
   CalculusOntology,
-  StudentArchetype,
   TeachingMaterial,
   TeachingSessionPublic,
 } from './types';
 
-type TabId = 'classroom' | 'exam' | 'materials' | 'ontology';
+type TabId = 'classroom' | 'settings';
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('classroom');
   const [health, setHealth] = useState<{ llm_mode: string; model: string } | null>(null);
   const [ontology, setOntology] = useState<CalculusOntology | null>(null);
-  const [archetypes, setArchetypes] = useState<StudentArchetype[]>([]);
   const [materials, setMaterials] = useState<TeachingMaterial[]>([]);
   const [session, setSession] = useState<TeachingSessionPublic | null>(null);
 
   async function bootstrap() {
-    const [h, ont, archs, mats] = await Promise.all([
+    const [h, ont, mats] = await Promise.all([
       api.health(),
       api.getOntology(),
-      api.listArchetypes(),
       api.listMaterials(),
     ]);
     setHealth(h);
     setOntology(ont);
-    setArchetypes(archs);
     setMaterials(mats);
     if (!session) {
       const initial = await api.createSession({
-        mode: 'simulated',
-        archetype_id: archs[0]?.id || 'stu_lim_chain',
-        material_id: mats[1]?.id || mats[0]?.id || 'mat_intuition',
+        human_name: '学习者',
+        material_id: mats[0]?.id || 'mat_tongji_structured',
       });
       setSession(initial);
     }
@@ -47,96 +40,80 @@ export default function App() {
     bootstrap();
   }, []);
 
-  async function refreshMaterials() {
-    setMaterials(await api.listMaterials());
-  }
-
-  async function refreshArchetypes() {
-    setArchetypes(await api.listArchetypes());
-  }
-
   async function refreshHealth() {
     setHealth(await api.health());
   }
 
-  const tabs: { id: TabId; label: string; icon: any }[] = [
-    { id: 'classroom', label: '微积分教学教室', icon: BookOpen },
-    { id: 'exam', label: '盲测考试与成绩预测', icon: ClipboardCheck },
-    { id: 'materials', label: '教学材料对比实验', icon: FlaskConical },
-    { id: 'ontology', label: '知识地图与模型配置', icon: Network },
-  ];
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#fafafa] text-zinc-900 flex flex-col">
+      <header className="sticky top-0 z-20 h-13 bg-white/85 backdrop-blur-md border-b border-zinc-200/75">
+        <div className="max-w-[1640px] h-full mx-auto px-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5" />
+            <div className="w-7 h-7 rounded-lg bg-zinc-900 text-white flex items-center justify-center shadow-xs">
+              <GraduationCap className="w-4 h-4" />
             </div>
-            <div>
-              <h1 className="text-sm md:text-base font-bold text-slate-900 leading-tight">
-                一元微积分认知数字孪生教学与盲测评测系统
-              </h1>
-              <p className="text-[11px] text-slate-500">
-                学科结构化先验 · 双轨协同演化 · Open Learner Model · 双模式成绩预测
-              </p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[14px] font-semibold tracking-tight text-zinc-900">ApexTutor</span>
+              <span className="hidden sm:inline text-[11px] text-zinc-400 font-normal">微积分一对一智能导师</span>
             </div>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
-            {tabs.map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition ${
-                    tab === t.id ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" /> {t.label}
-                </button>
-              );
-            })}
+          <nav className="flex items-center gap-0.5 bg-zinc-100/90 p-0.5 rounded-lg border border-zinc-200/60">
+            <button
+              onClick={() => setTab('classroom')}
+              className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition ${
+                tab === 'classroom'
+                  ? 'bg-white text-zinc-900 shadow-2xs'
+                  : 'text-zinc-500 hover:text-zinc-800'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" /> 学习辅导
+            </button>
+            <button
+              onClick={() => setTab('settings')}
+              className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition ${
+                tab === 'settings'
+                  ? 'bg-white text-zinc-900 shadow-2xs'
+                  : 'text-zinc-500 hover:text-zinc-800'
+              }`}
+            >
+              <Settings2 className="w-3.5 h-3.5" /> 知识图谱与设置
+            </button>
           </nav>
 
-          {health && (
-            <div className="text-xs px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-700">
-              {health.llm_mode === 'live' ? `在线模型：${health.model}` : '离线演示模式（Mock）'}
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {health && (
+              <div className="flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border border-zinc-200/80 bg-white text-zinc-600">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    health.llm_mode === 'live' ? 'bg-emerald-500' : 'bg-amber-400'
+                  }`}
+                />
+                <span className="max-w-[160px] truncate">
+                  {health.llm_mode === 'live' ? health.model : '离线演示模式'}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="max-w-[1440px] mx-auto px-4 py-5">
+      <main className="flex-1 flex flex-col">
         {!ontology ? (
-          <div className="text-center text-slate-500 py-16 text-sm">正在加载一元微积分知识地图与教学环境…</div>
+          <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+            正在加载微积分课程环境…
+          </div>
+        ) : tab === 'classroom' ? (
+          <CalculusClassroom
+            ontology={ontology}
+            materials={materials}
+            session={session}
+            onSessionChange={setSession}
+          />
         ) : (
-          <>
-            {tab === 'classroom' && (
-              <CalculusClassroom
-                ontology={ontology}
-                archetypes={archetypes}
-                materials={materials}
-                session={session}
-                onSessionChange={setSession}
-                onArchetypesRefresh={refreshArchetypes}
-                onGoToExam={() => setTab('exam')}
-              />
-            )}
-            {tab === 'exam' && <BlindExamLab ontology={ontology} session={session} />}
-            {tab === 'materials' && (
-              <MaterialCompare
-                materials={materials}
-                archetypes={archetypes}
-                onMaterialsRefresh={refreshMaterials}
-              />
-            )}
-            {tab === 'ontology' && (
-              <OntologyAndConfig ontology={ontology} onConfigSaved={refreshHealth} />
-            )}
-          </>
+          <div className="max-w-[1440px] w-full mx-auto px-5 py-6">
+            <OntologyAndConfig ontology={ontology} twin={session?.twin} onConfigSaved={refreshHealth} />
+          </div>
         )}
       </main>
     </div>
